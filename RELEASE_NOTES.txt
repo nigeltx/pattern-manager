@@ -1,3 +1,13 @@
+Pattern Manager. Version 0.3.5 — the SYNTAKT kit.
+
+Download the PatternManager-Setup .exe below and run it; it updates the version you have.
+
+- The Deluge kit that plays the Syntakt is now called the SYNTAKT kit (was DRUMS), and the drums' clip shows as
+  SYNTAKT.
+- No program changes: a set's drum kit shows as the Syntakt pattern to select, e.g. "Syntakt pattern A06 Psytrance",
+  and the load hint says "On the Syntakt, select pattern A06".
+- Request a set asks for drums on the SYNTAKT kit.
+
 Pattern Manager. Version 0.3.4 — genre names.
 
 Download the PatternManager-Setup .exe below and run it; it updates the version you have.

@@ -132,7 +132,7 @@ def test_checker_knows_the_layout():
 def test_drum_kit_from_genre_or_field():
     d = _pc01()
     assert m.set_from_dict(d).drum_kit == "A03"                      # psychill → A03
-    assert "A03 Psychill (Pgm 2)" in m.set_from_dict(d).kit_label
+    assert m.set_from_dict(d).kit_label == "Syntakt pattern A03 Psychill"
     d["drum_kit"] = "A06"
     assert m.set_from_dict(d).drum_kit == "A06"
     d["drum_kit"] = "B01"
@@ -145,5 +145,5 @@ def test_drum_kit_from_genre_or_field():
 def test_request_names_the_kit():
     from pm import request
     t = request.build({"genre": "Psygoa", "parts": ["Drums", "Bass"]})
-    assert "Drum kit: Syntakt kit A05 Psygoa (Pgm 4)" in t
+    assert "Drum kit: Syntakt pattern A05 Psygoa" in t and "the SYNTAKT kit (DRUMS-2 rows)" in t
     assert m.GENRE_KIT["goa trance"] == "A05" and m.SYNTAKT_KITS["A06"][0] == "Psytrance"

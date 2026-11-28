@@ -63,8 +63,9 @@ NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 PART_CODES = {"drums": "DR", "bass": "BA", "chords": "CH", "lead": "LD", "perc": "PX", "fx": "PX"}
 GENRES = {"PT": "Psytrance", "PP": "Psyprog", "PC": "Psychill", "PB": "Psybient", "PD": "Psydub",
           "PG": "Psygoa", "TC": "Techno", "TR": "Trance"}
-# The Syntakt's genre kits (Syntakt_DRUMS-2_Kits): pattern -> (name, program change the Deluge's SYNTAKT KIT clip sends
-# on channel 14). A set names its kit in "drum_kit"; without one, the kit follows the set's genre.
+# The Syntakt's genre kits (Syntakt_DRUMS-2_Kits): pattern -> (name, its position counted from 0). The genre is picked by
+# selecting the pattern on the Syntakt (no program changes, 28 Nov 2026). A set names its kit in "drum_kit"; without
+# one, the kit follows the set's genre.
 SYNTAKT_KITS = {"A01": ("Psydub", 0), "A02": ("Psybient", 1), "A03": ("Psychill", 2), "A04": ("Psyprog", 3),
                 "A05": ("Psygoa", 4), "A06": ("Psytrance", 5)}
 # genre -> kit; the older names (progressive psy, goa trance, full-on) still map, for sets written before 28 Nov 2026
@@ -82,7 +83,7 @@ def kit_label(slot: str) -> str:
     if slot not in SYNTAKT_KITS:
         return ""
     name, pgm = SYNTAKT_KITS[slot]
-    return f"Syntakt kit {slot} {name} (Pgm {pgm})"
+    return f"Syntakt pattern {slot} {name}"
 FILL_WORDS = {None: 0, "": 0, "notfill": 1, "fill": 2}
 
 

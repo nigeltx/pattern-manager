@@ -679,7 +679,8 @@ class MainWindow(SendMixin, QMainWindow):
             part = next((x for x in s.parts if x["id"] == p.part), {})
             bits.insert(0, PART_NAMES.get(p.part, p.part))
             if part.get("clip"):
-                bits.append(f"clip {part['clip']}")
+                clip = "SYNTAKT" if part.get("kind") == "kit" and part["clip"] == "DRUMS" else part["clip"]
+                bits.append(f"clip {clip}")
         else:
             bits.insert(0, p.source.title())
         self.i_sub.setText(" · ".join(bits))
@@ -708,9 +709,9 @@ class MainWindow(SendMixin, QMainWindow):
                                          f"{m.note_name(p.root)} on the bottom row.")
         else:
             ks = self.lib.set(p.set_id) if (self.lib and p.set_id) else None
-            kit = (f" Set the SYNTAKT KIT clip to Pgm {m.SYNTAKT_KITS[ks.drum_kit][1]} ({ks.drum_kit} "
-                   f"{m.SYNTAKT_KITS[ks.drum_kit][0]}).") if ks and ks.drum_kit else ""
-            self.statusBar().showMessage(f"{p.label}: load into a {p.kit_layout} DRUMS kit with AFFECT ENTIRE on, "
+            kit = (f" On the Syntakt, select pattern {ks.drum_kit} ({m.SYNTAKT_KITS[ks.drum_kit][0]}).") \
+                if ks and ks.drum_kit else ""
+            self.statusBar().showMessage(f"{p.label}: load into the {p.kit_layout} SYNTAKT kit with AFFECT ENTIRE on, "
                                          "LOAD + SCALE + press ◄►." + kit)
         self.keep_btn.hide()
         self.open_btn.setVisible(bool(p.path))
