@@ -70,3 +70,12 @@ def test_selftest_passes(tmp_path):
     from pm.selftest import run
     assert run(str(tmp_path / "st")) == 0
     assert "PASSED" in open(tmp_path / "st" / "selftest.txt").read()
+
+
+def test_session_reply_with_id_zero(tmp_path):
+    """The Deluge answers 'session' with id 0 (0.1.0 timed out on it)."""
+    from pm.usb.link import DelugeLink
+    from tests.fake_deluge import FakeDeluge
+    link = DelugeLink(FakeDeluge(str(tmp_path)), timeout=1)
+    link.start_session()
+    assert (link.mid_lo, link.mid_hi) == (9, 15)

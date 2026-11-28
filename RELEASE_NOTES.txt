@@ -1,3 +1,11 @@
+Pattern Manager. Version 0.1.1 — Read Deluge over USB works.
+
+Download the PatternManager-Setup .exe below and run it; it updates the version you have.
+
+- Fixed: Read Deluge over USB stopped with "The Deluge didn't answer 'session'". The Deluge answers that first
+  message in its own way (a new message numbered 0, not a reply), which 0.1.0 didn't recognise. It does now, and if
+  a session still isn't given the app carries on without one.
+
 Pattern Manager. Version 0.1.0.
 
 Download the PatternManager-Setup .exe below and run it. Later versions arrive through the app itself.

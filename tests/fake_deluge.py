@@ -43,7 +43,9 @@ class FakeDeluge:
         text, data = (body, b"") if cut < 0 else (body[:cut], unpack7(body[cut + 1:]))
         (cmd, args), = json.loads(text).items()
         reply, out = getattr(self, "c_" + cmd)(args, data)
-        msg = HDR + bytes([REPLY, mid]) + json.dumps({"^" + cmd: reply}, indent=1).encode()
+        # like the firmware: "session" comes back as a fresh message (command 04) with id 0, not a reply
+        head = bytes([0x04, 0]) if cmd == "session" else bytes([REPLY, mid])
+        msg = HDR + head + json.dumps({"^" + cmd: reply}, indent=1).encode()
         if out is not None:
             msg += b"\x00" + pack7(out)
         self.q.put(msg + b"\xF7")
