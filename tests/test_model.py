@@ -96,7 +96,7 @@ def test_drums2_rows():
     assert r[:8] == ["kick", "kick2", "snare", "rim", "clap", "chat", "ohat", "shaker"]   # the first screen
     assert r.index("trig") == 14 and len(r) == 15
     assert set(m.SYNTAKT) == set(r)
-    assert m.SYNTAKT["tomh"] == (11, 60) and m.SYNTAKT["toml"] == (11, 50) and m.SYNTAKT["rim"] == (8, 60)
+    assert m.SYNTAKT["tomh"] == (8, 60) and m.SYNTAKT["toml"] == (8, 50) and m.SYNTAKT["rim"] == (11, 60)
 
 
 def test_old_sets_stay_drums1():

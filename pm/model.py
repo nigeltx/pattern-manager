@@ -34,10 +34,11 @@ LAYOUTS = {
                  "High tom", "Mid tom", "Low tom", "Crash", "Ride", "TRIG"]),
 }
 DEFAULT_LAYOUT = "DRUMS-2"          # for patterns that don't come from a set: Deluge files, imports
-# Where each DRUMS-2 row plays on the Syntakt (channel = track); toms share track 11 at three pitches.
-SYNTAKT = {"kick": (9, 60), "kick2": (1, 60), "snare": (10, 60), "rim": (8, 60), "clap": (2, 60), "chat": (12, 60),
-           "ohat": (4, 60), "shaker": (5, 60), "perc": (3, 60), "tomh": (11, 60), "tomm": (11, 55),
-           "toml": (11, 50), "crash": (7, 60), "ride": (6, 60), "trig": (None, None)}
+# Where each DRUMS-2 row plays on the Syntakt (channel = track). The rim is on analog track 11 (the RS machines are
+# analog-only); the toms share digital track 8 (PC CARBON) at three pitches.
+SYNTAKT = {"kick": (9, 60), "kick2": (1, 60), "snare": (10, 60), "rim": (11, 60), "clap": (2, 60), "chat": (12, 60),
+           "ohat": (4, 60), "shaker": (5, 60), "perc": (3, 60), "tomh": (8, 60), "tomm": (8, 55),
+           "toml": (8, 50), "crash": (7, 60), "ride": (6, 60), "trig": (None, None)}
 # DRUMS-1 rows moved to DRUMS-2 (used to bring an old set across; extra Perc / FX rows fold into one)
 D1_TO_D2 = {"kick": "kick", "snare": "snare", "clap": "clap", "chat": "chat", "ohat": "ohat", "tom": "tomm",
             "ride": "ride", "shaker": "shaker", "trig": "trig", "fx1": "perc", "fx2": "perc", "fx3": "perc",

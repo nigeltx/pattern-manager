@@ -1,3 +1,10 @@
+Pattern Manager. Version 0.3.1 — Syntakt map corrected.
+
+Download the PatternManager-Setup .exe below and run it; it updates the version you have.
+
+- The DRUMS-2 Syntakt map now puts the rim on track 11 (the Syntakt's rimshot machines are analog-only) and the
+  three toms on track 8 (PC CARBON, notes 60, 55, 50). The Deluge rows are unchanged.
+
 Pattern Manager. Version 0.3.0 — the DRUMS-2 kit layout.
 
 Download the PatternManager-Setup .exe below and run it; it updates the version you have.
