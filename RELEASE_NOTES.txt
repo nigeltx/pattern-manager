@@ -1,3 +1,12 @@
+Pattern Manager. Version 0.3.2 — pattern length shown.
+
+Download the PatternManager-Setup .exe below and run it; it updates the version you have.
+
+- Each cell of the set grid shows the pattern's own length and how many times it repeats in its section, e.g.
+  "4 bars ×8" in a 32-bar Drop. The column headers say "bars in the song", so the section length and the pattern
+  length can't be mixed up.
+- The inspector says the same: "4-bar pattern, plays 8× in the 32-bar Drop".
+
 Pattern Manager. Version 0.3.1 — Syntakt map corrected.
 
 Download the PatternManager-Setup .exe below and run it; it updates the version you have.

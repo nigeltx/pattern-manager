@@ -663,7 +663,11 @@ class MainWindow(SendMixin, QMainWindow):
         self.steps.set_pattern(p)
         s = self.lib.set(p.set_id) if p.set_id else None
         self.i_title.setText(p.label)
-        bits = [f"{p.bars} bar{'s' if p.bars != 1 else ''}"]
+        bits = [f"{p.bars}-bar pattern"]
+        if s and p.section:
+            sec = next((x for x in s.sections if x[0] == p.section), None)
+            if sec and sec[2] and p.bars and sec[2] % p.bars == 0 and sec[2] > p.bars:
+                bits[0] += f", plays {sec[2] // p.bars}× in the {sec[2]}-bar {sec[1]}"
         if p.kind == "kit":
             bits.append(p.kit_layout)
         elif p.kind == "melodic":

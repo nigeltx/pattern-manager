@@ -74,3 +74,19 @@ def test_step_view_labels_follow_the_layout():
     assert r2[0] == (14, "TRIG") and r2[-2] == (1, "Kick 2") and len(r2) == 15
     p3 = m.Pattern(pid="", name="c", kind="kit", bars=1, notes=[(0, 24, 0, 100, 100, 0, 0)])   # a Deluge file
     assert [lab for _, lab in StepView._rows(p3)][:2] == ["Shaker", "Open hat"]   # DRUMS-2 first screen
+
+
+def test_grid_shows_pattern_length_and_repeats():
+    import json, os
+    from PySide6.QtWidgets import QApplication
+    from pm import model as m
+    from pm.ui.set_grid import SetGrid
+    QApplication.instance() or QApplication([])
+    d = json.load(open(os.path.join(os.path.dirname(__file__), "data", "PC01.pmset"), encoding="utf-8"))
+    s = m.set_from_dict(d)
+    g = SetGrid()
+    g.show_set(s, {})
+    assert "bars in the song" in g.horizontalHeaderItem(1).text()
+    texts = [g.item(0, c).text() for c in range(g.columnCount())]
+    assert all("4 bars" in t for t in texts)
+    assert "×4" in texts[1]                         # PC01 Groove A: 16 bars = the 4-bar pattern 4 times

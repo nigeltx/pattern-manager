@@ -34,11 +34,12 @@ class SetGrid(QTableWidget):
         parts = [p["id"] for p in s.parts]
         self.setRowCount(len(parts))
         self.setColumnCount(len(s.sections))
-        self.setHorizontalHeaderLabels([f"{name}\n{bars} bars" if bars else name for _sid, name, bars in s.sections])
+        self.setHorizontalHeaderLabels([f"{name}\n{bars} bars in the song" if bars else name
+                                        for _sid, name, bars in s.sections])
         self.setVerticalHeaderLabels([PART_NAMES.get(p, p.title()) for p in parts])
-        f = QFont(self.font()); f.setPointSizeF(f.pointSizeF() + 3)
+        f = QFont(self.font()); f.setPointSizeF(f.pointSizeF() + 1)
         for r, part in enumerate(parts):
-            for c, (sec, _name, _bars) in enumerate(s.sections):
+            for c, (sec, _name, sec_bars) in enumerate(s.sections):
                 pat = s.pattern(part, sec)
                 it = QTableWidgetItem()
                 it.setTextAlignment(Qt.AlignCenter)
@@ -49,19 +50,23 @@ class SetGrid(QTableWidget):
                     it.setToolTip("A planned rest: this part doesn't play in this section")
                 else:
                     st = states.get(pat.pid)
+                    reps = sec_bars // pat.bars if sec_bars and pat.bars and sec_bars % pat.bars == 0 else 0
+                    size = f"{pat.bars} bar{'s' if pat.bars != 1 else ''}" + (f" ×{reps}" if reps > 1 else "")
                     it.setData(Qt.UserRole, pat)
                     it.setBackground(QBrush(CELL))
                     it.setFont(f)
                     if st == "current":
-                        it.setText("●"); it.setForeground(QBrush(GREEN))
+                        it.setText(f"●  {size}"); it.setForeground(QBrush(GREEN))
                         tip = "on the Deluge, up to date"
                     elif st == "old":
-                        it.setText("●"); it.setForeground(QBrush(AMBER))
+                        it.setText(f"●  {size}"); it.setForeground(QBrush(AMBER))
                         tip = "on the Deluge in an older revision"
                     else:
-                        it.setText("○"); it.setForeground(QBrush(QColor("#1d4ed8")))
+                        it.setText(f"○  {size}"); it.setForeground(QBrush(QColor("#1d4ed8")))
                         tip = "not on the Deluge"
-                    it.setToolTip(f"{pat.label} · {pat.bars} bars · {tip}")
+                    it.setToolTip(f"{pat.label} · a {pat.bars}-bar pattern"
+                                  + (f", played {reps} times in the {sec_bars}-bar section" if reps > 1 else "")
+                                  + f" · {tip}")
                 self.setItem(r, c, it)
         self.blockSignals(False)
 
