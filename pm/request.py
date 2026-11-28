@@ -2,7 +2,7 @@
 chat, so requests are consistent and nothing is forgotten. The app sends nothing anywhere."""
 from __future__ import annotations
 
-from pm.model import GENRES
+from pm.model import GENRES, GENRE_KIT, kit_label
 
 DEFAULT_SECTIONS = "Intro, Groove A, Groove B, Break, Build, Drop, Outro"
 PARTS = ["Drums", "Bass", "Chords", "Lead", "Perc / FX"]
@@ -33,6 +33,9 @@ def build(f: dict) -> str:
         lines.append(f"Tempo and key: {tempo}, {key}.")
         parts = f.get("parts") or PARTS[:4]
         lines.append("Parts: " + "; ".join(f"{p.lower()} on {PLAYS_ON.get(p, p)}" for p in parts) + ".")
+        kit = f.get("drum_kit") or GENRE_KIT.get(g.lower(), "")
+        if "Drums" in parts and kit:
+            lines.append(f"Drum kit: {kit_label(kit)} — write it in the set's drum_kit field.")
         lines.append(f"Sections: {f.get('sections') or DEFAULT_SECTIONS}; {f.get('bars') or 4}-bar patterns, "
                      "with a fill in each section.")
         if f.get("plays"):

@@ -127,3 +127,22 @@ def test_checker_knows_the_layout():
     assert any("no row 'fx1' in DRUMS-2" in e for e in errs)
     d["layout"] = "DRUMS-9"
     assert m.check(d)[0] == ["unknown kit layout 'DRUMS-9'"]
+
+
+def test_drum_kit_from_genre_or_field():
+    d = _pc01()
+    assert m.set_from_dict(d).drum_kit == "A03"                      # psychill → A03
+    assert "A03 Psychill (Pgm 2)" in m.set_from_dict(d).kit_label
+    d["drum_kit"] = "A06"
+    assert m.set_from_dict(d).drum_kit == "A06"
+    d["drum_kit"] = "B01"
+    assert "unknown drum kit" in m.check(d)[0][0]
+    d.pop("drum_kit"); d["genre"] = "techno"
+    s = m.set_from_dict(d)
+    assert s.drum_kit == "" and s.kit_label == ""
+
+
+def test_request_names_the_kit():
+    from pm import request
+    t = request.build({"genre": "Goa trance", "parts": ["Drums", "Bass"]})
+    assert "Drum kit: Syntakt kit A05 Goa trance (Pgm 4)" in t

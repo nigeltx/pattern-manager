@@ -516,7 +516,8 @@ class MainWindow(SendMixin, QMainWindow):
         self.head.setText(s.label)
         n_on = sum(1 for p in s.patterns if self.dstates.get(p.pid) == "current")
         swing = f" · swing {s.swing}" if s.swing and s.swing != 50 else ""
-        self.sub.setText(f"{s.genre.title()} · {s.bpm:g} BPM{swing} · {s.root} {s.scale} · revision {s.revision} · "
+        kit = f" · drums on {s.kit_label}" if s.kit_label else ""
+        self.sub.setText(f"{s.genre.title()} · {s.bpm:g} BPM{swing} · {s.root} {s.scale}{kit} · revision {s.revision} · "
                          f"{len(s.patterns)} patterns, {n_on} on the Deluge")
         self._show_set_controls(s)
         self.grid.show_set(s, self.dstates)
@@ -670,6 +671,8 @@ class MainWindow(SendMixin, QMainWindow):
                 bits[0] += f", plays {sec[2] // p.bars}× in the {sec[2]}-bar {sec[1]}"
         if p.kind == "kit":
             bits.append(p.kit_layout)
+            if s and s.kit_label:
+                bits.append(s.kit_label)
         elif p.kind == "melodic":
             bits.append(f"bottom row {m.note_name(p.root)}")
         if s:
@@ -704,8 +707,11 @@ class MainWindow(SendMixin, QMainWindow):
             self.statusBar().showMessage(f"{p.label}: load on the Deluge with LOAD + SCALE + press ◄►, with "
                                          f"{m.note_name(p.root)} on the bottom row.")
         else:
+            ks = self.lib.set(p.set_id) if (self.lib and p.set_id) else None
+            kit = (f" Set the SYNTAKT KIT clip to Pgm {m.SYNTAKT_KITS[ks.drum_kit][1]} ({ks.drum_kit} "
+                   f"{m.SYNTAKT_KITS[ks.drum_kit][0]}).") if ks and ks.drum_kit else ""
             self.statusBar().showMessage(f"{p.label}: load into a {p.kit_layout} DRUMS kit with AFFECT ENTIRE on, "
-                                         "LOAD + SCALE + press ◄►.")
+                                         "LOAD + SCALE + press ◄►." + kit)
         self.keep_btn.hide()
         self.open_btn.setVisible(bool(p.path))
 

@@ -46,6 +46,8 @@ SMART LISTS with no colour; IDs on everything; Help ▾ with the updater.
 - The library is never written except feedback.json, Keep on PC into User, and making the four top folders.
 - Kit patterns load on the Deluge by row position, in the set's layout (model.LAYOUTS): DRUMS-2 for new sets (TRIG on
   row 15, Syntakt map model.SYNTAKT, agreed 28 Nov 2026); DRUMS-1 (TRIG on row 9) for sets without a layout.
+- A set's drums play on a Syntakt genre kit (model.SYNTAKT_KITS, A01–A06 = Pgm 0–5): the set's drum_kit field,
+  else the one for its genre (model.kit_for). New sets write drum_kit.
 - Melodic patterns are written chromatic (scaleType 1) with yNoteOfBottomRow = the part's root.
 - Bump `pm/__init__.py` `__version__` and `RELEASE_NOTES.txt` for each release.
 - After each release, put the Setup .exe and a source zip (`git archive`, named `Pattern Manager X.Y.Z - source.zip`)

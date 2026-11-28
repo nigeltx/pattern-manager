@@ -62,7 +62,25 @@ NOTE = {"C": 0, "C#": 1, "D": 2, "D#": 3, "E": 4, "F": 5, "F#": 6, "G": 7, "G#":
 NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 PART_CODES = {"drums": "DR", "bass": "BA", "chords": "CH", "lead": "LD", "perc": "PX", "fx": "PX"}
 GENRES = {"PT": "Psytrance", "PP": "Progressive psy", "PC": "Psychill", "PB": "Psybient", "PD": "Psydub",
-          "TC": "Techno", "TR": "Trance"}
+          "GT": "Goa trance", "TC": "Techno", "TR": "Trance"}
+# The Syntakt's genre kits (Syntakt_DRUMS-2_Kits): pattern -> (name, program change the Deluge's SYNTAKT KIT clip sends
+# on channel 14). A set names its kit in "drum_kit"; without one, the kit follows the set's genre.
+SYNTAKT_KITS = {"A01": ("Psydub", 0), "A02": ("Psybient", 1), "A03": ("Psychill", 2), "A04": ("Progressive psy", 3),
+                "A05": ("Goa trance", 4), "A06": ("Full-on psytrance", 5)}
+GENRE_KIT = {"psydub": "A01", "psybient": "A02", "psychill": "A03", "progressive psy": "A04", "goa trance": "A05",
+             "goa": "A05", "psytrance": "A06", "full-on psytrance": "A06", "full-on": "A06"}
+
+
+def kit_for(d: dict) -> str:
+    """The Syntakt kit pattern a set plays on: its drum_kit field, else the one for its genre, else ''."""
+    return d.get("drum_kit") or GENRE_KIT.get(str(d.get("genre", "")).lower(), "")
+
+
+def kit_label(slot: str) -> str:
+    if slot not in SYNTAKT_KITS:
+        return ""
+    name, pgm = SYNTAKT_KITS[slot]
+    return f"Syntakt kit {slot} {name} (Pgm {pgm})"
 FILL_WORDS = {None: 0, "": 0, "notfill": 1, "fill": 2}
 
 
@@ -196,6 +214,11 @@ class PatternSet:
     parts: list = field(default_factory=list)          # part dicts
     warnings: list = field(default_factory=list)
     layout: str = "DRUMS-1"
+    drum_kit: str = ""                                  # Syntakt kit pattern, e.g. "A06"; see kit_for()
+
+    @property
+    def kit_label(self) -> str:
+        return kit_label(self.drum_kit)
 
     @property
     def label(self) -> str:
@@ -245,7 +268,7 @@ def set_from_dict(d: dict, path: str = "") -> PatternSet:
     s = PatternSet(sid=d["id"], name=d["name"], genre=d["genre"], bpm=d["bpm"], swing=d.get("swing", 50),
                    root=d["key"]["root"], scale=d["key"]["scale"], revision=d.get("revision", 1), path=path, data=d,
                    sections=[(x["id"], x["name"], x.get("bars", 0)) for x in d["sections"]], parts=d["parts"],
-                   warnings=warns, layout=d.get("layout") or "DRUMS-1")
+                   warnings=warns, layout=d.get("layout") or "DRUMS-1", drum_kit=kit_for(d))
     parts = {p["id"]: p for p in d["parts"]}
     order = [x["id"] for x in d["sections"]]
     names = {x["id"]: x["name"] for x in d["sections"]}
@@ -285,6 +308,8 @@ def check(s: dict):
     if layout not in LAYOUTS:
         return [f"unknown kit layout '{layout}'"], []
     kit_rows = rows(layout)
+    if s.get("drum_kit") and s["drum_kit"] not in SYNTAKT_KITS:
+        return [f"unknown drum kit '{s['drum_kit']}' (the Syntakt kits are A01–A06)"], []
     parts = {p["id"]: p for p in s["parts"]}
     sections = {x["id"] for x in s["sections"]}
     any_fill = False

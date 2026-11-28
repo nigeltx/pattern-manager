@@ -1,3 +1,14 @@
+Pattern Manager. Version 0.3.3 — the Syntakt drum kit.
+
+Download the PatternManager-Setup .exe below and run it; it updates the version you have.
+
+- Each set now says which Syntakt genre kit its drums play on, e.g. "drums on Syntakt kit A06 Full-on psytrance
+  (Pgm 5)": in the set's header line, in the inspector for its drum patterns, and in the status bar's load hint
+  ("Set the SYNTAKT KIT clip to Pgm 5").
+- A set can name its kit in a new drum_kit field (A01–A06); without one, the kit follows the set's genre
+  (PC01 → A03 Psychill, PT01 → A06 Full-on psytrance).
+- Request a set adds a "Drum kit" line, so new sets name their kit.
+
 Pattern Manager. Version 0.3.2 — pattern length shown.
 
 Download the PatternManager-Setup .exe below and run it; it updates the version you have.
