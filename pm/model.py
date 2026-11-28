@@ -61,14 +61,16 @@ NOTE = {"C": 0, "C#": 1, "D": 2, "D#": 3, "E": 4, "F": 5, "F#": 6, "G": 7, "G#":
         "Db": 1, "Eb": 3, "Gb": 6, "Ab": 8, "Bb": 10}
 NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 PART_CODES = {"drums": "DR", "bass": "BA", "chords": "CH", "lead": "LD", "perc": "PX", "fx": "PX"}
-GENRES = {"PT": "Psytrance", "PP": "Progressive psy", "PC": "Psychill", "PB": "Psybient", "PD": "Psydub",
-          "GT": "Goa trance", "TC": "Techno", "TR": "Trance"}
+GENRES = {"PT": "Psytrance", "PP": "Psyprog", "PC": "Psychill", "PB": "Psybient", "PD": "Psydub",
+          "PG": "Psygoa", "TC": "Techno", "TR": "Trance"}
 # The Syntakt's genre kits (Syntakt_DRUMS-2_Kits): pattern -> (name, program change the Deluge's SYNTAKT KIT clip sends
 # on channel 14). A set names its kit in "drum_kit"; without one, the kit follows the set's genre.
-SYNTAKT_KITS = {"A01": ("Psydub", 0), "A02": ("Psybient", 1), "A03": ("Psychill", 2), "A04": ("Progressive psy", 3),
-                "A05": ("Goa trance", 4), "A06": ("Full-on psytrance", 5)}
-GENRE_KIT = {"psydub": "A01", "psybient": "A02", "psychill": "A03", "progressive psy": "A04", "goa trance": "A05",
-             "goa": "A05", "psytrance": "A06", "full-on psytrance": "A06", "full-on": "A06"}
+SYNTAKT_KITS = {"A01": ("Psydub", 0), "A02": ("Psybient", 1), "A03": ("Psychill", 2), "A04": ("Psyprog", 3),
+                "A05": ("Psygoa", 4), "A06": ("Psytrance", 5)}
+# genre -> kit; the older names (progressive psy, goa trance, full-on) still map, for sets written before 28 Nov 2026
+GENRE_KIT = {"psydub": "A01", "psybient": "A02", "psychill": "A03", "psyprog": "A04", "psygoa": "A05",
+             "psytrance": "A06", "progressive psy": "A04", "goa trance": "A05", "goa": "A05",
+             "full-on psytrance": "A06", "full-on": "A06"}
 
 
 def kit_for(d: dict) -> str:

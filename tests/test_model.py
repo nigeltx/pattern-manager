@@ -144,5 +144,6 @@ def test_drum_kit_from_genre_or_field():
 
 def test_request_names_the_kit():
     from pm import request
-    t = request.build({"genre": "Goa trance", "parts": ["Drums", "Bass"]})
-    assert "Drum kit: Syntakt kit A05 Goa trance (Pgm 4)" in t
+    t = request.build({"genre": "Psygoa", "parts": ["Drums", "Bass"]})
+    assert "Drum kit: Syntakt kit A05 Psygoa (Pgm 4)" in t
+    assert m.GENRE_KIT["goa trance"] == "A05" and m.SYNTAKT_KITS["A06"][0] == "Psytrance"
