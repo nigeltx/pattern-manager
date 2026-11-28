@@ -6,8 +6,8 @@ from pm.model import GENRES
 
 DEFAULT_SECTIONS = "Intro, Groove A, Groove B, Break, Build, Drop, Outro"
 PARTS = ["Drums", "Bass", "Chords", "Lead", "Perc / FX"]
-PLAYS_ON = {"Drums": "DRUMS (Syntakt)", "Bass": "SUB 37", "Chords": "TAKE 5", "Lead": "the Deluge LEAD synth",
-            "Perc / FX": "Syntakt tracks 1–3"}
+PLAYS_ON = {"Drums": "DRUMS (Syntakt, DRUMS-2 rows)", "Bass": "SUB 37", "Chords": "TAKE 5", "Lead": "the Deluge LEAD synth",
+            "Perc / FX": "the DRUMS Perc / FX row (Syntakt track 3)"}
 
 
 def build(f: dict) -> str:

@@ -44,7 +44,8 @@ SMART LISTS with no colour; IDs on everything; Help ▾ with the updater.
   overwritten (Blocked); files are named by pattern ID (spec 7.5). History: _Pattern Manager/history.json.
   `pm/ui/send_ui.py` is the window side (plan, history, undo), a mixin of MainWindow.
 - The library is never written except feedback.json, Keep on PC into User, and making the four top folders.
-- Kit patterns load on the Deluge by row position: always DRUMS-1 order (model.ROWS; TRIG on row 9, confirmed).
+- Kit patterns load on the Deluge by row position, in the set's layout (model.LAYOUTS): DRUMS-2 for new sets (TRIG on
+  row 15, Syntakt map model.SYNTAKT, agreed 28 Nov 2026); DRUMS-1 (TRIG on row 9) for sets without a layout.
 - Melodic patterns are written chromatic (scaleType 1) with yNoteOfBottomRow = the part's root.
 - Bump `pm/__init__.py` `__version__` and `RELEASE_NOTES.txt` for each release.
 - After each release, put the Setup .exe and a source zip (`git archive`, named `Pattern Manager X.Y.Z - source.zip`)

@@ -60,3 +60,17 @@ def test_a_note_stays_with_its_own_pattern(tmp_path, db):
     assert db.meta("PC01 BA2")["notes"] == ""
     assert w.notes.text() == ""
     w.close()
+
+
+def test_step_view_labels_follow_the_layout():
+    from PySide6.QtWidgets import QApplication
+    from pm import model as m
+    from pm.ui.step_view import StepView
+    QApplication.instance() or QApplication([])
+    p1 = m.Pattern(pid="", name="a", kind="kit", bars=1, notes=[(0, 24, 8, 100, 100, 0, 0)], layout="DRUMS-1")
+    p2 = m.Pattern(pid="", name="b", kind="kit", bars=1, notes=[(0, 24, 14, 100, 100, 0, 0)], layout="DRUMS-2")
+    r1, r2 = StepView._rows(p1), StepView._rows(p2)
+    assert r1[0] == (8, "TRIG") and r1[-1] == (0, "Kick")
+    assert r2[0] == (14, "TRIG") and r2[-2] == (1, "Kick 2") and len(r2) == 15
+    p3 = m.Pattern(pid="", name="c", kind="kit", bars=1, notes=[(0, 24, 0, 100, 100, 0, 0)])   # a Deluge file
+    assert [lab for _, lab in StepView._rows(p3)][:2] == ["Shaker", "Open hat"]   # DRUMS-2 first screen

@@ -1,3 +1,16 @@
+Pattern Manager. Version 0.3.0 — the DRUMS-2 kit layout.
+
+Download the PatternManager-Setup .exe below and run it; it updates the version you have.
+
+- Kit patterns now follow the layout their set names. DRUMS-2 is the new universal layout (spec 0.3), bottom row
+  first: Kick, Kick 2, Snare, Rim, Clap, Closed hat, Open hat, Shaker / perc (the Deluge's first screen), then
+  Perc / FX, High, Mid and Low tom, Crash, Ride and TRIG on row 15.
+- Older sets (PC01 revisions 1 and 2) are still DRUMS-1 and show and send exactly as before.
+- The step view labels rows by the pattern's layout; the inspector and status bar say which layout it needs.
+  Patterns read from the Deluge or imported from MIDI use DRUMS-2 (MIDI rim, toms and crash now get their own rows).
+- Request a set mentions DRUMS-2, and Perc / FX now plays on the DRUMS kit's Perc / FX row (Syntakt track 3).
+- Live play over USB MIDI moves to 0.4.
+
 Pattern Manager. Version 0.2.1 — notes are kept.
 
 Download the PatternManager-Setup .exe below and run it; it updates the version you have.

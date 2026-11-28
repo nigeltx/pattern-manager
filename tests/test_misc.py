@@ -31,7 +31,9 @@ def test_midi_drums_map_to_drums_1(tmp_path):
     mf.save(path)
     from pm.midifile import read_midi
     p = read_midi(path)
-    assert p.kind == "kit" and {n[2] for n in p.notes} == {m.ROWS.index("kick"), m.ROWS.index("chat")}
+    assert p.kind == "kit" and {n[2] for n in p.notes} == {m.rows("DRUMS-2").index("kick"),
+                                                         m.rows("DRUMS-2").index("chat")}
+    assert p.kit_layout == "DRUMS-2"
 
 
 def test_request_text():

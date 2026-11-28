@@ -83,3 +83,47 @@ def test_writer_matches_m0_files(pc01):
     texts = {open(f, encoding="utf-8").read() for f in m0}
     made = {m.deluge_xml(p) for p in pc01.patterns}
     assert texts <= made
+
+
+# ------------------------------------------------------------------ kit layouts (DRUMS-2, 0.2.2)
+def _pc01():
+    import json
+    return json.load(open(os.path.join(DATA, "PC01.pmset"), encoding="utf-8"))
+
+
+def test_drums2_rows():
+    r = m.rows("DRUMS-2")
+    assert r[:8] == ["kick", "kick2", "snare", "rim", "clap", "chat", "ohat", "shaker"]   # the first screen
+    assert r.index("trig") == 14 and len(r) == 15
+    assert set(m.SYNTAKT) == set(r)
+    assert m.SYNTAKT["tomh"] == (11, 60) and m.SYNTAKT["toml"] == (11, 50) and m.SYNTAKT["rim"] == (8, 60)
+
+
+def test_old_sets_stay_drums1():
+    s = m.set_from_dict(_pc01())
+    kit = s.pattern("drums", s.sections[1][0])
+    assert s.layout == "DRUMS-1" and kit.layout == "DRUMS-1"
+    assert any(n[2] == m.rows("DRUMS-1").index("trig") == 8 for n in kit.notes)
+
+
+def test_convert_and_load_drums2():
+    d1 = _pc01()
+    d2 = m.convert_d1_to_d2(d1)
+    assert d1.get("layout") == "DRUMS-1" and d2["layout"] == "DRUMS-2"
+    s = m.set_from_dict(d2)
+    kit = s.pattern("drums", s.sections[1][0])
+    assert kit.layout == "DRUMS-2"
+    assert any(n[2] == 14 for n in kit.notes)                    # TRIG moved to row 15
+    assert all(p.layout == "" for p in s.patterns if p.kind == "melodic")
+    # the file says kit and puts TRIG on yDisplay 14
+    assert 'yDisplay="14"' in m.deluge_xml(kit)
+
+
+def test_checker_knows_the_layout():
+    d = m.convert_d1_to_d2(_pc01())
+    kit = next(p for p in d["patterns"] if p["part"] == "drums")
+    kit["notes"].append([0, 24, "fx1", 100, 100, None, None])     # a DRUMS-1 row name in a DRUMS-2 set
+    errs, _ = m.check(d)
+    assert any("no row 'fx1' in DRUMS-2" in e for e in errs)
+    d["layout"] = "DRUMS-9"
+    assert m.check(d)[0] == ["unknown kit layout 'DRUMS-9'"]

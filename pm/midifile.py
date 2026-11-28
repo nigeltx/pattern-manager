@@ -1,15 +1,15 @@
 """Read a Standard MIDI file into one pattern (spec 6.5): notes and velocity only. Channel 10 notes that a General
-MIDI drum map knows become a kit pattern in DRUMS-1 rows; anything else is melodic."""
+MIDI drum map knows become a kit pattern in DRUMS-2 rows; anything else is melodic."""
 from __future__ import annotations
 
 import os
 
 from pm import model as m
 
-GM_ROWS = {35: "kick", 36: "kick", 38: "snare", 40: "snare", 37: "snare", 39: "clap", 42: "chat", 44: "chat",
-           46: "ohat", 41: "tom", 43: "tom", 45: "tom", 47: "tom", 48: "tom", 50: "tom", 51: "ride", 53: "ride",
-           59: "ride", 49: "fx1", 57: "fx1", 55: "fx2", 52: "fx2", 69: "shaker", 70: "shaker", 82: "shaker",
-           54: "fx3", 56: "fx3", 75: "fx3", 76: "fx3", 77: "fx3"}
+GM_ROWS = {35: "kick", 36: "kick", 38: "snare", 40: "snare", 37: "rim", 39: "clap", 42: "chat", 44: "chat",
+           46: "ohat", 41: "toml", 43: "toml", 45: "tomm", 47: "tomm", 48: "tomh", 50: "tomh", 51: "ride", 53: "ride",
+           59: "ride", 49: "crash", 57: "crash", 55: "crash", 52: "crash", 69: "shaker", 70: "shaker", 82: "shaker",
+           54: "perc", 56: "perc", 75: "perc", 76: "perc", 77: "perc"}
 MAX_BARS = 8
 
 
@@ -46,9 +46,9 @@ def read_midi(path: str) -> m.Pattern:
         if a >= width:
             continue
         b = min(width, max(a + 1, int(round(t1 * scale))))
-        key = m.ROWS.index(GM_ROWS[note]) if drums else note
+        key = m.rows("DRUMS-2").index(GM_ROWS[note]) if drums else note
         out.append((a, b - a, key, max(1, min(127, vel)), 100, 0, 0))
     root = 0 if drums else min(n[2] for n in out)
     name = os.path.splitext(os.path.basename(path))[0]
     return m.Pattern(pid="", name=name, kind="kit" if drums else "melodic", bars=bars, notes=sorted(out), root=root,
-                     source="imported")
+                     source="imported", layout="DRUMS-2" if drums else "")

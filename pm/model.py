@@ -3,7 +3,8 @@
 
 One note everywhere in the app is a tuple (t, length, key, vel, prob, iter, fill):
   t, length  ticks, 96 per beat (24 per 16th, 384 per 4/4 bar), as the Deluge counts them
-  key        kit and drum patterns: the row index from the bottom (DRUMS-1 order); melodic: the MIDI note number
+  key        kit and drum patterns: the row index from the bottom (in the set's layout, DRUMS-1 or DRUMS-2);
+             melodic: the MIDI note number
   vel        1–127
   prob       percent, 5–100 in steps of 5
   iter       the Deluge's iterance code: divisor << 8 | bitmask of the repeats that play (0 = off)
@@ -19,10 +20,39 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 
 STEP, BAR = 24, 384
-# Drum row layout DRUMS-1 (spec Table 7.2): row index 0 = the kit's bottom row
-ROWS = ["kick", "snare", "clap", "chat", "ohat", "tom", "ride", "shaker", "trig", "fx1", "fx2", "fx3", "click"]
-ROW_LABELS = ["Kick", "Snare", "Clap", "Closed hat", "Open hat", "Tom / zap", "Ride", "Shaker", "TRIG",
-              "Perc / FX 1", "Perc / FX 2", "Perc / FX 3", "Kick click"]
+# Kit row layouts (spec Table 7.2): row index 0 = the kit's bottom row. A set names its layout ("layout"); sets
+# without one are DRUMS-1. DRUMS-2 (agreed 28 Nov 2026) is the universal layout: the eight most-played voices fill
+# the Deluge's first screen, TRIG on row 15.
+LAYOUTS = {
+    "DRUMS-1": (["kick", "snare", "clap", "chat", "ohat", "tom", "ride", "shaker", "trig", "fx1", "fx2", "fx3",
+                 "click"],
+                ["Kick", "Snare", "Clap", "Closed hat", "Open hat", "Tom / zap", "Ride", "Shaker", "TRIG",
+                 "Perc / FX 1", "Perc / FX 2", "Perc / FX 3", "Kick click"]),
+    "DRUMS-2": (["kick", "kick2", "snare", "rim", "clap", "chat", "ohat", "shaker", "perc", "tomh", "tomm", "toml",
+                 "crash", "ride", "trig"],
+                ["Kick", "Kick 2", "Snare", "Rim", "Clap", "Closed hat", "Open hat", "Shaker", "Perc / FX",
+                 "High tom", "Mid tom", "Low tom", "Crash", "Ride", "TRIG"]),
+}
+DEFAULT_LAYOUT = "DRUMS-2"          # for patterns that don't come from a set: Deluge files, imports
+# Where each DRUMS-2 row plays on the Syntakt (channel = track); toms share track 11 at three pitches.
+SYNTAKT = {"kick": (9, 60), "kick2": (1, 60), "snare": (10, 60), "rim": (8, 60), "clap": (2, 60), "chat": (12, 60),
+           "ohat": (4, 60), "shaker": (5, 60), "perc": (3, 60), "tomh": (11, 60), "tomm": (11, 55),
+           "toml": (11, 50), "crash": (7, 60), "ride": (6, 60), "trig": (None, None)}
+# DRUMS-1 rows moved to DRUMS-2 (used to bring an old set across; extra Perc / FX rows fold into one)
+D1_TO_D2 = {"kick": "kick", "snare": "snare", "clap": "clap", "chat": "chat", "ohat": "ohat", "tom": "tomm",
+            "ride": "ride", "shaker": "shaker", "trig": "trig", "fx1": "perc", "fx2": "perc", "fx3": "perc",
+            "click": "kick"}
+ROWS, ROW_LABELS = LAYOUTS["DRUMS-1"]          # kept for old code paths and tests
+
+
+def rows(layout: str = "") -> list:
+    return LAYOUTS.get(layout or "DRUMS-1", LAYOUTS["DRUMS-1"])[0]
+
+
+def row_labels(layout: str = "") -> list:
+    return LAYOUTS.get(layout or "DRUMS-1", LAYOUTS["DRUMS-1"])[1]
+
+
 SCALES = {"major": [0, 2, 4, 5, 7, 9, 11], "minor": [0, 2, 3, 5, 7, 8, 10], "dorian": [0, 2, 3, 5, 7, 9, 10],
           "phrygian": [0, 1, 3, 5, 7, 8, 10], "lydian": [0, 2, 4, 6, 7, 9, 11], "mixolydian": [0, 2, 4, 5, 7, 9, 10],
           "harmonic-minor": [0, 2, 3, 5, 7, 8, 11], "chromatic": list(range(12))}
@@ -109,6 +139,7 @@ class Pattern:
     comment: str = ""
     revision: int = 0
     width: int = 0               # ticks; bars * BAR unless a Deluge file says otherwise
+    layout: str = ""             # kit patterns: "DRUMS-1" or "DRUMS-2" ("" = DEFAULT_LAYOUT, for files and imports)
     _hash: str = ""
 
     def __post_init__(self):
@@ -124,6 +155,10 @@ class Pattern:
         if not self._hash:
             self._hash = content_hash(self.kind, self.width, self.notes, self.root)
         return self._hash
+
+    @property
+    def kit_layout(self) -> str:
+        return self.layout or DEFAULT_LAYOUT
 
     def depth(self) -> dict:
         ns = self.notes
@@ -159,6 +194,7 @@ class PatternSet:
     sections: list = field(default_factory=list)       # [(id, name, bars)]
     parts: list = field(default_factory=list)          # part dicts
     warnings: list = field(default_factory=list)
+    layout: str = "DRUMS-1"
 
     @property
     def label(self) -> str:
@@ -208,7 +244,7 @@ def set_from_dict(d: dict, path: str = "") -> PatternSet:
     s = PatternSet(sid=d["id"], name=d["name"], genre=d["genre"], bpm=d["bpm"], swing=d.get("swing", 50),
                    root=d["key"]["root"], scale=d["key"]["scale"], revision=d.get("revision", 1), path=path, data=d,
                    sections=[(x["id"], x["name"], x.get("bars", 0)) for x in d["sections"]], parts=d["parts"],
-                   warnings=warns)
+                   warnings=warns, layout=d.get("layout") or "DRUMS-1")
     parts = {p["id"]: p for p in d["parts"]}
     order = [x["id"] for x in d["sections"]]
     names = {x["id"]: x["name"] for x in d["sections"]}
@@ -222,18 +258,18 @@ def set_from_dict(d: dict, path: str = "") -> PatternSet:
         given = (pat.get("id") or "").split()
         pid = " ".join(given[:2]) if len(given) >= 2 else f"{d['id']} {code}{no}"
         root = part_root(p) if kind == "melodic" else 0
-        notes = [to_tuple(n, kind) for n in pat["notes"]]
+        notes = [to_tuple(n, kind, s.layout) for n in pat["notes"]]
         s.patterns.append(Pattern(pid=pid,
                                   name=names[pat["section"]], kind=kind, bars=pat["bars"], notes=notes, root=root,
                                   source="claude", set_id=d["id"], part=pat["part"], section=pat["section"],
                                   section_no=no, genre=d["genre"], path=path, comment=pat.get("comment", ""),
-                                  revision=s.revision))
+                                  revision=s.revision, layout=s.layout if kind == "kit" else ""))
     return s
 
 
-def to_tuple(n: list, kind: str) -> tuple:
+def to_tuple(n: list, kind: str, layout: str = "DRUMS-1") -> tuple:
     t, ln, k, vel, prob, it, fill = n[:7]
-    key = ROWS.index(k) if kind == "kit" else int(k)
+    key = rows(layout).index(k) if kind == "kit" else int(k)
     return (int(t), int(ln), key, int(vel), int(prob), iter_code(it), FILL_WORDS.get(fill, 0))
 
 
@@ -244,6 +280,10 @@ def check(s: dict):
         scale = {(NOTE[s["key"]["root"]] + i) % 12 for i in SCALES[s["key"]["scale"]]}
     except KeyError:
         return [f"unknown key {s.get('key')}"], []
+    layout = s.get("layout") or "DRUMS-1"
+    if layout not in LAYOUTS:
+        return [f"unknown kit layout '{layout}'"], []
+    kit_rows = rows(layout)
     parts = {p["id"]: p for p in s["parts"]}
     sections = {x["id"] for x in s["sections"]}
     any_fill = False
@@ -276,8 +316,8 @@ def check(s: dict):
                 errs.append(f"{where}: fill must be fill or notfill {n}")
             any_fill |= fill == "fill"
             if p["kind"] == "kit":
-                if k not in ROWS:
-                    errs.append(f"{where}: no row '{k}' in DRUMS-1")
+                if k not in kit_rows:
+                    errs.append(f"{where}: no row '{k}' in {layout}")
             else:
                 lo, hi = p.get("range", [0, 127])
                 if not isinstance(k, int) or not lo <= k <= hi:
@@ -387,3 +427,26 @@ def read_deluge(data: bytes, name: str = "", kind_hint: str = "") -> Pattern:
     kind = "melodic" if not kit else ("drum" if kind_hint == "drum" else "kit")
     return Pattern(pid="", name=name, kind=kind, bars=bars, notes=notes, root=bottom if not kit else 0,
                    source="deluge", width=width)
+
+
+def convert_d1_to_d2(d: dict) -> dict:
+    """A copy of a DRUMS-1 set dict with its kit notes moved to DRUMS-2 rows (Kick click folds into Kick, the three
+    Perc / FX rows into one). Notes that land on the same row and tick keep the louder one."""
+    import copy
+    out = copy.deepcopy(d)
+    if (out.get("layout") or "DRUMS-1") != "DRUMS-1":
+        return out
+    kits = {p["id"] for p in out["parts"] if p["kind"] == "kit"}
+    for pat in out["patterns"]:
+        if pat["part"] not in kits:
+            continue
+        best: dict = {}
+        for n in pat["notes"]:
+            n = list(n)
+            n[2] = D1_TO_D2[n[2]]
+            k = (n[2], n[0])
+            if k not in best or n[3] > best[k][3]:
+                best[k] = n
+        pat["notes"] = sorted(best.values(), key=lambda n: (n[0], rows("DRUMS-2").index(n[2])))
+    out["layout"] = "DRUMS-2"
+    return out

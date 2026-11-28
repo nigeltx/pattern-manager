@@ -665,7 +665,7 @@ class MainWindow(SendMixin, QMainWindow):
         self.i_title.setText(p.label)
         bits = [f"{p.bars} bar{'s' if p.bars != 1 else ''}"]
         if p.kind == "kit":
-            bits.append("DRUMS-1")
+            bits.append(p.kit_layout)
         elif p.kind == "melodic":
             bits.append(f"bottom row {m.note_name(p.root)}")
         if s:
@@ -700,7 +700,8 @@ class MainWindow(SendMixin, QMainWindow):
             self.statusBar().showMessage(f"{p.label}: load on the Deluge with LOAD + SCALE + press ◄►, with "
                                          f"{m.note_name(p.root)} on the bottom row.")
         else:
-            self.statusBar().showMessage(f"{p.label}: load into DRUMS with AFFECT ENTIRE on, LOAD + SCALE + press ◄►.")
+            self.statusBar().showMessage(f"{p.label}: load into a {p.kit_layout} DRUMS kit with AFFECT ENTIRE on, "
+                                         "LOAD + SCALE + press ◄►.")
         self.keep_btn.hide()
         self.open_btn.setVisible(bool(p.path))
 
