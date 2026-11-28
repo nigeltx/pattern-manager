@@ -20,7 +20,7 @@ class SetGrid(QTableWidget):
         super().__init__(parent)
         self.s = None
         self.setEditTriggers(QAbstractItemView.NoEditTriggers)
-        self.setSelectionMode(QAbstractItemView.SingleSelection)
+        self.setSelectionMode(QAbstractItemView.ExtendedSelection)
         self.setFocusPolicy(Qt.StrongFocus)
         self.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.verticalHeader().setSectionResizeMode(QHeaderView.Fixed)
@@ -82,6 +82,27 @@ class SetGrid(QTableWidget):
                 if it and it.data(Qt.UserRole) is not None:
                     self.setCurrentCell(r, c)
                     return
+
+    def _pats(self, cells) -> list:
+        out = []
+        for r, c in cells:
+            it = self.item(r, c)
+            p = it.data(Qt.UserRole) if it else None
+            if p is not None and p not in out:
+                out.append(p)
+        return out
+
+    def selected_patterns(self) -> list:
+        return self._pats(sorted({(i.row(), i.column()) for i in self.selectedIndexes()}))
+
+    def column_patterns(self, c) -> list:
+        return self._pats([(r, c) for r in range(self.rowCount())])
+
+    def row_patterns(self, r) -> list:
+        return self._pats([(r, c) for c in range(self.columnCount())])
+
+    def all_patterns(self) -> list:
+        return self._pats([(r, c) for c in range(self.columnCount()) for r in range(self.rowCount())])
 
     def _moved(self, r, c, *_):
         it = self.item(r, c)

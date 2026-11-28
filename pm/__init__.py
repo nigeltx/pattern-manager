@@ -1,5 +1,5 @@
 """Pattern Manager — song-ready pattern sets written by Claude, kept on the PC, sent to the Deluge and the studio."""
-__version__ = "0.1.1"
+__version__ = "0.2.0"
 APP_NAME = "Pattern Manager"
 REPO = "nigeltx/pattern-manager"
 SETUP_PREFIX = "PatternManager-Setup-"

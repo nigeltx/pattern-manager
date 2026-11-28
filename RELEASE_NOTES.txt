@@ -1,3 +1,20 @@
+Pattern Manager. Version 0.2.0 — Send to Deluge.
+
+Download the PatternManager-Setup .exe below and run it; it updates the version you have.
+
+What 0.2 adds (spec 0.2, section 13)
+- Send to Deluge… on the toolbar, and on right-click menus: the whole set, one section (right-click a column
+  header), one part in every section (a row header), the selected cells, or patterns in any list.
+- The Deluge is read again first, and a plan lists every change before anything is written: New, Replace (an older
+  revision), Rename (PC01's first files take their IDs), Up to date, and Blocked (a file of yours with that name —
+  never overwritten). Untick any line; Apply writes the rest.
+- Each file is written to a temporary name, read back and checked byte for byte, then renamed into place. Replaced
+  files go to PM_TRASH at the top of the card — outside PATTERNS, so the Deluge's pattern browser never shows them.
+  Nothing is deleted.
+- History lists every send with its results, and Undo reverses one (planned and shown first; a file the Deluge has
+  changed since is left alone). It is kept in Studio › Patterns › _Pattern Manager › history.json.
+- Works over USB with the Deluge on, or with the card in the reader.
+
 Pattern Manager. Version 0.1.1 — Read Deluge over USB works.
 
 Download the PatternManager-Setup .exe below and run it; it updates the version you have.

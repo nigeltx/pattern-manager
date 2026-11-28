@@ -99,6 +99,22 @@ def run(where: str) -> int:
         assert os.path.exists(path)
         return "feedback.json written"
 
+    def s_send():
+        from pm import send as sd
+        import shutil as sh
+        copy = os.path.join(where, "card2")
+        sh.copytree(ctx["card"], copy)
+        sh.rmtree(os.path.join(copy, "PATTERNS", "MELODIC"))
+        t = sd.CardTarget(copy)
+        plan = sd.make_plan(ctx["L"].sets[0].patterns, t.read_all(), ctx["L"])
+        c = plan.counts()
+        assert c["new"] == 16 and c["uptodate"] == 7, c
+        sd.apply(plan, t)
+        assert all(ln.result == "done" for ln in plan.todo()), [ln.result for ln in plan.todo()]
+        again = sd.make_plan(ctx["L"].sets[0].patterns, t.read_all(), ctx["L"])
+        assert not again.todo()
+        return "16 written, read back and checked"
+
     def s_window():
         from PySide6.QtWidgets import QApplication
         from pm.settings import Settings
@@ -120,7 +136,7 @@ def run(where: str) -> int:
         return "window drawn, 23 green cells"
 
     for name, fn in (("Build a test library and card", s_build), ("Scan the library", s_scan),
-                     ("Read the card and match", s_card), ("Search", s_search), ("Feedback file", s_feedback),
+                     ("Read the card and match", s_card), ("Search", s_search), ("Feedback file", s_feedback), ("Send to a card", s_send),
                      ("Main window", s_window)):
         step(name, fn)
         if failed:

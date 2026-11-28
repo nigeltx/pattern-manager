@@ -1,6 +1,6 @@
 """Main window (spec section 6, Figure 6.1): the left pane (LIBRARY, SOURCES, TARGETS, SMART LISTS — no colour), the set
 grid or a pattern list in the middle with the step view under it, and the inspector on the right.
-Version 0.1 reads the library and the Deluge; it writes only its database, feedback.json and Keep on PC copies."""
+Version 0.2 adds Send to Deluge (send_ui.py, pm/send.py): every write planned and shown first."""
 from __future__ import annotations
 
 import logging
@@ -23,6 +23,7 @@ from pm.db import DB
 from pm.logs import log_dir, open_folder
 from pm.settings import Settings, app_dir
 from pm.ui.dialogs import RequestDialog, SettingsDialog
+from pm.ui.send_ui import SendMixin
 from pm.ui.jobs import Job, run_job
 from pm.ui.set_grid import PART_NAMES, SetGrid
 from pm.ui.step_view import StepView
@@ -44,7 +45,7 @@ def stars(n: int) -> str:
     return STARS[max(0, min(5, int(n or 0)))]
 
 
-class MainWindow(QMainWindow):
+class MainWindow(SendMixin, QMainWindow):
     def __init__(self, settings: Settings, db: DB | None = None):
         super().__init__()
         self.settings = settings
@@ -85,6 +86,15 @@ class MainWindow(QMainWindow):
                                  "Nothing is written to it.")
         self.read_act.triggered.connect(lambda: self.read_deluge())
         tb.addAction(self.read_act)
+        self.send_act = QAction("Send to Deluge…", self)
+        self.send_act.setToolTip("Copy the open set, or the selected patterns, to the Deluge. The changes are shown "
+                                 "before anything is written.")
+        self.send_act.triggered.connect(self._send_current)
+        tb.addAction(self.send_act)
+        a = QAction("History", self)
+        a.setToolTip("Every send to the Deluge, with Undo")
+        a.triggered.connect(self.show_history)
+        tb.addAction(a)
         a = QAction("Settings", self); a.triggered.connect(self._settings)
         tb.addAction(a)
 
@@ -159,10 +169,15 @@ class MainWindow(QMainWindow):
         self.stack = QStackedWidget()
         self.grid = SetGrid()
         self.grid.picked.connect(self._show_pattern)
+        self.grid.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.grid.customContextMenuRequested.connect(self._grid_menu)
+        for hdr, kind in ((self.grid.horizontalHeader(), "section"), (self.grid.verticalHeader(), "part")):
+            hdr.setContextMenuPolicy(Qt.CustomContextMenu)
+            hdr.customContextMenuRequested.connect(lambda pos, h=hdr, k=kind: self._header_menu(h, k, pos))
         self.stack.addWidget(self.grid)
         self.table = QTableWidget(0, 0)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
-        self.table.setSelectionMode(QAbstractItemView.SingleSelection)
+        self.table.setSelectionMode(QAbstractItemView.ExtendedSelection)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.verticalHeader().hide()
         self.table.setSortingEnabled(True)
@@ -329,13 +344,7 @@ class MainWindow(QMainWindow):
             files, how = res
             self.reading = False
             self.read_act.setEnabled(True)
-            self.dfiles = files
-            self.dinfo = {"when": time.time(), "how": how}
-            self.db.save_deluge(files, self.dinfo["when"], how)
-            self._rematch()
-            self._fill_tree(keep=True)
-            self._refresh_view()
-            self._set_pill(f"Deluge read {dl.when_text(self.dinfo['when'])} ({how})", True)
+            self._deluge_read(files, how)
             self.statusBar().showMessage(f"Read {len(files)} pattern files from the Deluge ({how}).")
 
         def failed(msg):
@@ -534,7 +543,7 @@ class MainWindow(QMainWindow):
     def _list_deluge(self, sub):
         self.head.setText("DELUGE" + (f" › {sub.rstrip('/')}" if sub else ""))
         when = self.dinfo.get("when")
-        self.sub.setText(f"As read {dl.when_text(when)} ({self.dinfo.get('how', '')}) · read-only in version 0.1"
+        self.sub.setText(f"As read {dl.when_text(when)} ({self.dinfo.get('how', '')})"
                          if when else "Not read yet — press Read Deluge")
         self._show_set_controls(None)
         self._table(["File", "Kind", "Pattern", "State"])
@@ -672,10 +681,10 @@ class MainWindow(QMainWindow):
                                    + (f" revision {p.revision}" if p.revision else " this pattern")
                                    + f"<br>read {dl.when_text(self.dinfo.get('when', 0))} over {self.dinfo.get('how', '')}")
         elif st == "old":
-            self.on_deluge.setText("<span style='color:#b45309'>An older revision is on the Deluge.</span> Version 0.2 "
-                                   "copies the new one.")
+            self.on_deluge.setText("<span style='color:#b45309'>An older revision is on the Deluge.</span> "
+                                   "<b>Send to Deluge</b> replaces it.")
         elif self.dinfo.get("when"):
-            self.on_deluge.setText("Not on the Deluge. Copying arrives in version 0.2.")
+            self.on_deluge.setText("Not on the Deluge. <b>Send to Deluge</b> copies it.")
         else:
             self.on_deluge.setText("The Deluge hasn't been read yet.")
         if p.kind == "melodic":
@@ -818,6 +827,7 @@ class MainWindow(QMainWindow):
             s = self.lib.set(d[1])
             menu.addAction("Open the set's folder", lambda: open_folder(s.folder))
             menu.addAction("Revise this set…", lambda: self._request(revise=s.sid))
+            menu.addAction("Send the set to the Deluge…", lambda: self.send_patterns(s.patterns, s.label))
         if d and d[0] == "source":
             menu.addAction("Open the folder", lambda: open_folder(os.path.join(self.settings["library_root"],
                                                                                d[1].title())))
@@ -832,11 +842,77 @@ class MainWindow(QMainWindow):
         menu = QMenu(self)
         if d and d[0] == "dfile" and self.dmatch.get(d[1]["path"], ("",))[0] == "yours":
             menu.addAction("Keep on PC", self._keep)
+        if d and d[0] == "pattern":
+            sel = self._selected_list_patterns()
+            menu.addAction(f"Send {len(sel)} pattern{'s' if len(sel) != 1 else ''} to the Deluge…",
+                           lambda: self.send_patterns(sel, f"{len(sel)} patterns"))
         if d and d[0] == "pattern" and d[1].set_id:
             sid, pid = d[1].set_id, d[1].pid
             menu.addAction("Show in its set", lambda: self._go_to(sid, pid))
         if not menu.isEmpty():
             menu.exec(self.table.viewport().mapToGlobal(pos))
+
+    def _selected_list_patterns(self) -> list:
+        out = []
+        for r in sorted({i.row() for i in self.table.selectedIndexes()}):
+            d = self._row_data(r)
+            if d and d[0] == "pattern" and d[1] not in out:
+                out.append(d[1])
+        return out
+
+    def _grid_menu(self, pos):
+        s = self.grid.s
+        if s is None:
+            return
+        idx = self.grid.indexAt(pos)
+        menu = QMenu(self)
+        sel = self.grid.selected_patterns()
+        if sel:
+            menu.addAction(f"Send {'this pattern' if len(sel) == 1 else f'these {len(sel)} patterns'} to the Deluge…",
+                           lambda: self.send_patterns(sel, sel[0].label if len(sel) == 1 else f"{len(sel)} patterns"))
+        if idx.isValid():
+            sec = s.sections[idx.column()][1]
+            part = s.parts[idx.row()]["id"]
+            menu.addAction(f"Send the {sec} section…",
+                           lambda: self.send_patterns(self.grid.column_patterns(idx.column()), f"{s.sid} {sec}"))
+            menu.addAction(f"Send {PART_NAMES.get(part, part)} in every section…",
+                           lambda: self.send_patterns(self.grid.row_patterns(idx.row()),
+                                                      f"{s.sid} {PART_NAMES.get(part, part)}"))
+        menu.addAction("Send the whole set…", lambda: self.send_patterns(s.patterns, s.label))
+        menu.exec(self.grid.viewport().mapToGlobal(pos))
+
+    def _header_menu(self, hdr, kind, pos):
+        s = self.grid.s
+        i = hdr.logicalIndexAt(pos)
+        if s is None or i < 0:
+            return
+        menu = QMenu(self)
+        if kind == "section":
+            sec = s.sections[i][1]
+            menu.addAction(f"Send the {sec} section to the Deluge…",
+                           lambda: self.send_patterns(self.grid.column_patterns(i), f"{s.sid} {sec}"))
+        else:
+            part = PART_NAMES.get(s.parts[i]["id"], s.parts[i]["id"])
+            menu.addAction(f"Send {part} in every section to the Deluge…",
+                           lambda: self.send_patterns(self.grid.row_patterns(i), f"{s.sid} {part}"))
+        menu.exec(hdr.mapToGlobal(pos))
+
+    def _send_current(self):
+        if not self.lib:
+            return
+        if self.stack.currentWidget() is self.grid and self.grid.s is not None:
+            s = self.grid.s
+            sel = self.grid.selected_patterns()
+            if len(sel) > 1:
+                self.send_patterns(sel, f"{len(sel)} patterns from {s.sid}")
+            else:
+                self.send_patterns(s.patterns, s.label)
+        elif self.stack.currentWidget() is self.table:
+            sel = self._selected_list_patterns()
+            if sel:
+                self.send_patterns(sel, f"{len(sel)} patterns")
+            else:
+                QMessageBox.information(self, APP_NAME, "Select the patterns to send, or open a set.")
 
     def _go_to(self, sid, pid):
         it = self._find_item(("set", sid))
@@ -868,5 +944,5 @@ class MainWindow(QMainWindow):
         QMessageBox.about(self, APP_NAME,
                           f"<b>{APP_NAME} {__version__}</b><br>Song-ready pattern sets written by Claude.<br><br>"
                           f"Library: {self.settings['library_root']}<br>App data and logs: {app_dir()}<br>"
-                          f"Updates: github.com/{REPO}<br><br>Version 0.1 reads the library and the Deluge; it writes "
-                          "nothing to the Deluge.")
+                          f"Updates: github.com/{REPO}<br><br>Nothing is written to the Deluge until you press Apply "
+                          "in Send to Deluge; replaced files go to PM_TRASH on the card.")

@@ -38,8 +38,11 @@ SMART LISTS with no colour; IDs on everything; Help ▾ with the updater.
   released, on every push to main.
 
 ## Rules
-- Version 0.1 (M1) never writes to the Deluge. From 0.2 every Deluge write goes through a plan, temp name, read-back,
-  compare, rename; replaced files go to PATTERNS/_PM_TRASH; files are named by pattern ID (spec 7.5).
+- Every Deluge write goes through `pm/send.py` (0.2): a plan made against a fresh read, temp name (~PMnnnn.TMP),
+  read-back, byte compare, rename; replaced or undone files go to PM_TRASH/<date time>/<path> at the card root (never
+  inside PATTERNS, where the Deluge would list them); nothing is deleted; a file the app didn't write is never
+  overwritten (Blocked); files are named by pattern ID (spec 7.5). History: _Pattern Manager/history.json.
+  `pm/ui/send_ui.py` is the window side (plan, history, undo), a mixin of MainWindow.
 - The library is never written except feedback.json, Keep on PC into User, and making the four top folders.
 - Kit patterns load on the Deluge by row position: always DRUMS-1 order (model.ROWS; TRIG on row 9, confirmed).
 - Melodic patterns are written chromatic (scaleType 1) with yNoteOfBottomRow = the part's root.
