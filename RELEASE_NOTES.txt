@@ -1,3 +1,11 @@
+Pattern Manager. Version 0.2.1 — notes are kept.
+
+Download the PatternManager-Setup .exe below and run it; it updates the version you have.
+
+- Fixed: a note or tags typed just before closing the app were lost — 0.2.0 saved them only when you pressed Enter or
+  left the box. They are now saved as you type (a moment after you stop), when you choose another pattern or set,
+  and when the window closes. A note always stays with the pattern it was typed on.
+
 Pattern Manager. Version 0.2.0 — Send to Deluge.
 
 Download the PatternManager-Setup .exe below and run it; it updates the version you have.

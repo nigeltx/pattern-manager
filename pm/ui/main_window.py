@@ -62,6 +62,10 @@ class MainWindow(SendMixin, QMainWindow):
         self.scanning = False
         self.reading = False
         self.deluge_seen = False
+        self._pending = {}
+        self._save_timer = QTimer(self)
+        self._save_timer.setSingleShot(True)
+        self._save_timer.timeout.connect(self.flush_edits)
         self.setWindowTitle(f"{APP_NAME} {__version__}")
         self.resize(1400, 860)
         self._build_toolbar()
@@ -163,7 +167,8 @@ class MainWindow(SendMixin, QMainWindow):
         hr.addWidget(self.set_rating)
         self.set_notes = QLineEdit(); self.set_notes.setPlaceholderText("Notes on this set")
         self.set_notes.setMinimumWidth(220)
-        self.set_notes.editingFinished.connect(self._set_notes_changed)
+        self.set_notes.textEdited.connect(lambda t: self._edited("notes", self._view_set_id(), t, self._view_set_id()))
+        self.set_notes.editingFinished.connect(self.flush_edits)
         hr.addWidget(self.set_notes)
         ml.addLayout(hr)
         self.stack = QStackedWidget()
@@ -215,10 +220,12 @@ class MainWindow(SendMixin, QMainWindow):
         self.rating.activated.connect(self._rating_changed)
         form.addRow("Rating", self.rating)
         self.tags = QLineEdit(); self.tags.setPlaceholderText("rolling, dark, intro …")
-        self.tags.editingFinished.connect(self._tags_changed)
+        self.tags.textEdited.connect(lambda t: self._edited("tags", self._cur_key(), t, self._cur_set()))
+        self.tags.editingFinished.connect(self._tags_done)
         form.addRow("Tags", self.tags)
         self.notes = QLineEdit(); self.notes.setPlaceholderText("e.g. hats too busy")
-        self.notes.editingFinished.connect(self._notes_changed)
+        self.notes.textEdited.connect(lambda t: self._edited("notes", self._cur_key(), t, self._cur_set()))
+        self.notes.editingFinished.connect(self.flush_edits)
         form.addRow("Your notes", self.notes)
         il.addLayout(form)
         self.on_deluge = QLabel(); self.on_deluge.setWordWrap(True)
@@ -439,6 +446,7 @@ class MainWindow(SendMixin, QMainWindow):
         return None
 
     def _tree_select(self, item, _prev=None):
+        self.flush_edits()
         if item is None:
             return
         d = item.data(0, Qt.UserRole)
@@ -646,6 +654,7 @@ class MainWindow(SendMixin, QMainWindow):
         self.f["Comment"].setText(p.comment)
 
     def _show_pattern(self, p):
+        self.flush_edits()
         if p is None:
             self.steps.set_pattern(None)
             self._clear_inspector()
@@ -731,22 +740,10 @@ class MainWindow(SendMixin, QMainWindow):
             open_folder(os.path.dirname(p.path))
 
     # ------------------------------------------------------------------ ratings, tags, notes (spec 6.4)
-    def _meta_changed(self, key):
-        s = None
-        if self.current is not None and self.current.set_id:
-            s = self.lib.set(self.current.set_id)
-        elif self.view and self.view[0] == "set":
-            s = self.lib.set(self.view[1])
-        if s and (key == s.sid or key.startswith(s.sid + " ")):
-            try:
-                L.write_feedback(s, self.db)
-            except OSError as e:
-                self.statusBar().showMessage(f"Couldn't write feedback.json: {e}")
-
     def _rating_changed(self, i):
         if self.current is not None:
             self.db.set_meta(self.current.pid, rating=i)
-            self._meta_changed(self.current.pid)
+            self._write_feedback(self.current.set_id)
             self.statusBar().showMessage(f"{self.current.label}: {stars(i) if i else 'not rated'}")
 
     def _rate_key(self, k):
@@ -756,26 +753,58 @@ class MainWindow(SendMixin, QMainWindow):
         self.rating.setCurrentIndex(k)
         self._rating_changed(k)
 
-    def _tags_changed(self):
-        if self.current is not None:
-            mt = self.db.set_meta(self.current.pid, tags=self.tags.text().split(","))
-            self.tags.setText(", ".join(mt["tags"]))
-            self._meta_changed(self.current.pid)
+    # Tags and notes are saved as you type (0.2.1): each edit is remembered against the pattern or set it was made
+    # on, and written a moment later, when another pattern is chosen, or when the window closes. 0.2.0 saved only on
+    # Enter or leaving the box, so a note typed just before closing the app was lost.
+    def _cur_key(self):
+        return self.current.pid if self.current is not None else None
 
-    def _notes_changed(self):
+    def _cur_set(self):
+        return self.current.set_id if self.current is not None else ""
+
+    def _view_set_id(self):
+        return self.view[1] if self.view and self.view[0] == "set" else None
+
+    def _edited(self, field, key, text, set_id):
+        if not key:
+            return
+        self._pending[(field, key)] = (text, set_id)
+        self._save_timer.start(800)
+
+    def flush_edits(self):
+        pending, self._pending = self._pending, {}
+        sets = set()
+        for (field, key), (text, set_id) in pending.items():
+            if field == "tags":
+                self.db.set_meta(key, tags=text.split(","))
+            else:
+                self.db.set_meta(key, notes=text)
+            if set_id:
+                sets.add(set_id)
+        for sid in sets:
+            self._write_feedback(sid)
+
+    def _tags_done(self):
+        self.flush_edits()
         if self.current is not None:
-            self.db.set_meta(self.current.pid, notes=self.notes.text())
-            self._meta_changed(self.current.pid)
+            self.tags.setText(", ".join(self.db.meta(self.current.pid)["tags"]))
+
+    def _write_feedback(self, sid):
+        s = self.lib.set(sid) if self.lib and sid else None
+        if s:
+            try:
+                L.write_feedback(s, self.db)
+            except OSError as e:
+                self.statusBar().showMessage(f"Couldn't write feedback.json: {e}")
+
+    def closeEvent(self, ev):
+        self.flush_edits()
+        super().closeEvent(ev)
 
     def _set_rating_changed(self, i):
         if self.view and self.view[0] == "set":
             self.db.set_meta(self.view[1], rating=i)
-            self._meta_changed(self.view[1])
-
-    def _set_notes_changed(self):
-        if self.view and self.view[0] == "set":
-            self.db.set_meta(self.view[1], notes=self.set_notes.text())
-            self._meta_changed(self.view[1])
+            self._write_feedback(self.view[1])
 
     # ------------------------------------------------------------------ Keep on PC (spec 6.5)
     def _keep(self):
