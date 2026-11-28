@@ -1,0 +1,34 @@
+<pattern>
+	<attributes
+		patternVersion="0.0.1"
+		screenWidth="1536"
+		scaleType="1"
+		yNoteOfBottomRow="62" />
+	<noteRows>
+		<noteRow
+			numNotes="1"
+			yNote="62"
+			yDisplay="0"
+			noteDataWithSplitProb="0x0000048000000150504014000000" />
+		<noteRow
+			numNotes="1"
+			yNote="63"
+			yDisplay="1"
+			noteDataWithSplitProb="0x0000024000000120584014000000" />
+		<noteRow
+			numNotes="1"
+			yNote="65"
+			yDisplay="3"
+			noteDataWithSplitProb="0x00000210000000304C4014000000" />
+		<noteRow
+			numNotes="1"
+			yNote="67"
+			yDisplay="5"
+			noteDataWithSplitProb="0x000001E000000030484014000000" />
+		<noteRow
+			numNotes="1"
+			yNote="69"
+			yDisplay="7"
+			noteDataWithSplitProb="0x000001B000000030544014000000" />
+	</noteRows>
+</pattern>

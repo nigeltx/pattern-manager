@@ -1,0 +1,49 @@
+<pattern>
+	<attributes
+		patternVersion="0.0.1"
+		screenWidth="1536"
+		scaleType="1"
+		yNoteOfBottomRow="62" />
+	<noteRows>
+		<noteRow
+			numNotes="1"
+			yNote="62"
+			yDisplay="0"
+			noteDataWithSplitProb="0x0000057000000090644014040A00" />
+		<noteRow
+			numNotes="1"
+			yNote="63"
+			yDisplay="1"
+			noteDataWithSplitProb="0x0000024000000090684014000000" />
+		<noteRow
+			numNotes="1"
+			yNote="65"
+			yDisplay="3"
+			noteDataWithSplitProb="0x00000210000000305C4014000000" />
+		<noteRow
+			numNotes="1"
+			yNote="67"
+			yDisplay="5"
+			noteDataWithSplitProb="0x000001E000000030584014000000" />
+		<noteRow
+			numNotes="5"
+			yNote="69"
+			yDisplay="7"
+			noteDataWithSplitProb="0x0000015000000030584014000000000001B000000030644014000000000004380000003056401402020000000510000000486040140000000000057000000090644014040500" />
+		<noteRow
+			numNotes="2"
+			yNote="70"
+			yDisplay="8"
+			noteDataWithSplitProb="0x000004200000001850400A020200000005580000001846400C000000" />
+		<noteRow
+			numNotes="2"
+			yNote="72"
+			yDisplay="10"
+			noteDataWithSplitProb="0x00000138000000184C400E000000000004E0000000305A4014000000" />
+		<noteRow
+			numNotes="2"
+			yNote="74"
+			yDisplay="12"
+			noteDataWithSplitProb="0x000001200000001852400E000000000004B000000030684014000000" />
+	</noteRows>
+</pattern>

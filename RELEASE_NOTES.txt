@@ -1,0 +1,18 @@
+Pattern Manager. Version 0.1.0.
+
+Download the PatternManager-Setup .exe below and run it. Later versions arrive through the app itself.
+
+The first build (spec 0.1, milestone M1): it reads your pattern library and your Deluge, and writes nothing to the
+Deluge.
+- The left pane: LIBRARY (genre › set), SOURCES (Claude, Imported, User), TARGETS › DELUGE, SMART LISTS.
+- A set opens as a grid of parts and sections. A green dot is a pattern on the Deluge and up to date, amber an older
+  revision there.
+- The step view draws every note: velocity as shade, probability fainter with its percent, iterance as a green badge,
+  fill outlined in rust, not-fill dashed.
+- IDs on everything: PC01 DR2 Groove A; IM0001 for imports; US0001 for your own patterns kept from the Deluge.
+- Ratings (number keys 1–5), tags and notes, copied to the set's feedback.json so Claude reads them before the next set.
+- Read Deluge: over USB or from the card in the reader; it reads itself the first time the Deluge is seen.
+- Keep on PC copies a pattern you made on the Deluge into Studio › Patterns › User.
+- Search with filters, and save any search as a smart list.
+- Request a set writes the request for Claude and copies it, ready to paste into the Music Studio chat.
+- Updates from GitHub, as often as you choose in Settings.

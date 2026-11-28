@@ -1,0 +1,85 @@
+import copy
+import glob
+import json
+import os
+
+import pytest
+
+from pm import model as m
+from tests.conftest import DATA
+
+
+def test_iterance_codes():
+    assert m.iter_code("1/4") == 0x0401
+    assert m.iter_code("2,4/4") == 0x040A
+    assert m.iter_code("first") == 1 and m.iter_code(None) == 0
+    assert m.iter_text(0x040A) == "2,4/4" and m.iter_text(0x0401) == "1/4"
+    assert [m.plays(0x0401, r) for r in range(1, 9)] == [True, False, False, False, True, False, False, False]
+    assert [m.plays(0x040A, r) for r in range(1, 5)] == [False, True, False, True]
+
+
+def test_note_names_follow_the_deluge():
+    assert m.note_name(60) == "C3" and m.note_name(38) == "D1"
+    assert m.parse_note_name("D1") == 38 and m.parse_note_name("A#1") == 46
+
+
+def test_pc01_loads_with_ids(pc01):
+    assert pc01.label == "PC01 Velvet Dusk" and len(pc01.patterns) == 23
+    ids = {p.pid for p in pc01.patterns}
+    assert {"PC01 DR2", "PC01 BA2", "PC01 CH3", "PC01 LD6"} <= ids
+    assert pc01.pattern("drums", "grvA").label == "PC01 DR2 Groove A"
+    assert pc01.pattern("bass", "intro") is None
+
+
+def test_writer_reader_round_trip(pc01):
+    for p in pc01.patterns:
+        q = m.read_deluge(m.deluge_xml(p).encode(), p.name, "")
+        assert q.hash == p.hash, p.label
+        assert q.width == p.bars * m.BAR
+
+
+def test_the_bench_files_read():
+    """The four files Nigel's Deluge saved on 23 Nov 2026 (Appendix A test 1)."""
+    kit = m.read_deluge(open(os.path.join(DATA, "bench", "Test Kit.XML"), "rb").read(), "Test Kit")
+    assert kit.kind == "kit" and len(kit.notes) == 17
+    assert any(n[5] == 0x0401 for n in kit.notes)           # iterance 1 of 4
+    assert any(n[6] == 2 for n in kit.notes)                # fill
+    assert any(n[0] == 106 for n in kit.notes)              # the nudged hat
+    syn = m.read_deluge(open(os.path.join(DATA, "bench", "Test Synth.XML"), "rb").read(), "Test Synth")
+    assert syn.kind == "melodic" and len(syn.notes) == 3
+
+
+def test_checker_refuses_bad_sets(pc01):
+    d = copy.deepcopy(pc01.data)
+    d["patterns"][0]["notes"].append([9999, 24, "kick", 100, 100, None, None])
+    with pytest.raises(m.SetError):
+        m.set_from_dict(d)
+    d = copy.deepcopy(pc01.data)
+    bass = next(p for p in d["patterns"] if p["part"] == "bass")
+    bass["notes"].append([bass["notes"][0][0], 24, 40, 100, 100, None, None])     # E: out of key, and a 2nd voice
+    with pytest.raises(m.SetError) as e:
+        m.set_from_dict(d)
+    assert "out of key" in str(e.value) or "voice" in str(e.value)
+    d = copy.deepcopy(pc01.data)
+    for p in d["patterns"]:
+        for n in p["notes"]:
+            n[6] = None
+    with pytest.raises(m.SetError) as e:
+        m.set_from_dict(d)
+    assert "no fill" in str(e.value)
+
+
+def test_alternating_endings_are_not_two_voices(pc01):
+    """Bar 4 of the bass plays a different ending on repeats 1,3 and 2,4: never two notes at once."""
+    errs, _ = m.check(pc01.data)
+    assert errs == []
+
+
+def test_writer_matches_m0_files(pc01):
+    """M0 wrote PC01 onto the card with the same writer; the app's writer must produce the same bytes."""
+    m0 = glob.glob(os.path.join(DATA, "m0", "**", "*.XML"), recursive=True)
+    if not m0:
+        pytest.skip("no M0 copies in tests/data/m0")
+    texts = {open(f, encoding="utf-8").read() for f in m0}
+    made = {m.deluge_xml(p) for p in pc01.patterns}
+    assert texts <= made

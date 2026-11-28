@@ -1,0 +1,14 @@
+<pattern>
+	<attributes
+		patternVersion="0.0.1"
+		screenWidth="384"
+		scaleType="2"
+		yNoteOfBottomRow="0" />
+	<noteRows>
+		<noteRow
+			numNotes="2"
+			yNote="62"
+			yDisplay="0"
+			noteDataWithSplitProb="0x00000060000000187F40140000000000012000000018404014000000" />
+	</noteRows>
+</pattern>
