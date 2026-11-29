@@ -26,6 +26,15 @@ def main() -> int:
         app.setWindowIcon(QIcon(icon))
     w = MainWindow(Settings.load())
     w.show()
+    import os
+    from PySide6.QtWidgets import QMessageBox
+    from pm.settings import app_dir
+    moved = os.path.join(os.path.dirname(app_dir()), "StudioManager", "Patterns", "library.db")
+    if os.path.exists(moved):             # 0.3.6: Studio Manager 0.5 has its own copy of this library
+        QMessageBox.information(w, "Pattern Manager", "Patterns has moved into Studio Manager (its PATTERNS section)."
+                                "\n\nThis Pattern Manager still works, as a fallback, on the same Drive library — but "
+                                "ratings, tags and notes you set here aren't seen in Studio Manager, or the other way "
+                                "round.")
     w.updates.start()           # checks GitHub for a new version, as set in Settings or Help ▾ › Update settings
     return app.exec()
 
